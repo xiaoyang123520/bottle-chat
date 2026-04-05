@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  nickname      String
+  avatar        String?
+  passwordHash  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  bottles       Bottle[]
+  sentMessages  Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+}
+
+model Bottle {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  content     String
+  type        String   @default("THOUGHTS") // THOUGHTS, CONFESSION, HELP, SOCIAL, OTHER
+  moodColor   String   @default("#3B82F6") // 心情颜色 hex
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  foundCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+}
+
+model Chat {
+  id          String   @id @default(cuid())
+  bottleId    String
+
+  initiatorId String   // 扔瓶子的人
+  responderId String   // 捡瓶子的人
+  isMatched   Boolean  @default(false)
+  matchedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  messages    Message[]
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  chatId      String
+  chat        Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  senderId    String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+
+  content     String
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
